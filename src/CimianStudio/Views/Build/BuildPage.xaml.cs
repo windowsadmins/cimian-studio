@@ -13,9 +13,8 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
-using Windows.Storage.Pickers;
+using Microsoft.Windows.Storage.Pickers;
 using Windows.System;
-using WinRT.Interop;
 
 /// <summary>
 /// Hosts the Build tab. Drives project discovery via <see cref="BuildViewModel"/>,
@@ -519,11 +518,10 @@ public sealed partial class BuildPage : Page
     {
         if (App.MainWindowInstance is not { } window) return;
 
-        var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.Desktop };
+        var picker = new FileOpenPicker(window.AppWindow.Id) { SuggestedStartLocation = PickerLocationId.Desktop };
         picker.FileTypeFilter.Add(".pkg");
         picker.FileTypeFilter.Add(".msi");
         picker.FileTypeFilter.Add(".nupkg");
-        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(window));
         var file = await picker.PickSingleFileAsync();
         if (file is null) return;
 
@@ -645,9 +643,8 @@ public sealed partial class BuildPage : Page
             btn.Click += async (_, _) =>
             {
                 if (App.MainWindowInstance is not { } window) return;
-                var picker = new FileOpenPicker();
+                var picker = new FileOpenPicker(window.AppWindow.Id);
                 picker.FileTypeFilter.Add("*");
-                InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(window));
                 var file = await picker.PickSingleFileAsync();
                 if (file is not null) box.Text = file.Path;
             };
@@ -1122,16 +1119,15 @@ public sealed partial class BuildPage : Page
     private async Task AddFilesInTargetAsync(string targetDir)
     {
         if (App.MainWindowInstance is not { } window || string.IsNullOrEmpty(targetDir)) return;
-        var picker = new FileOpenPicker();
+        var picker = new FileOpenPicker(window.AppWindow.Id);
         picker.FileTypeFilter.Add("*");
-        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(window));
         var files = await picker.PickMultipleFilesAsync();
         if (files is null || files.Count == 0) return;
 
         Directory.CreateDirectory(targetDir);
         foreach (var file in files)
         {
-            try { File.Copy(file.Path, Path.Combine(targetDir, file.Name), overwrite: true); }
+            try { File.Copy(file.Path, Path.Combine(targetDir, Path.GetFileName(file.Path)), overwrite: true); }
             catch (IOException ex) { await ShowDialogAsync("Copy failed", ex.Message).ConfigureAwait(true); }
         }
         PopulatePayloadTree();
