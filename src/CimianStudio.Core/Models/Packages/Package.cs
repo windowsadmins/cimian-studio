@@ -1,5 +1,6 @@
 namespace CimianStudio.Core.Models.Packages;
 
+using YamlDotNet.RepresentationModel;
 using YamlDotNet.Serialization;
 
 /// <summary>
@@ -9,7 +10,7 @@ using YamlDotNet.Serialization;
 /// Uses <see cref="Installer"/> for both <see cref="Installer"/> and the items
 /// in <see cref="Uninstaller"/> (Cimian models uninstall as a list of operations).
 /// </summary>
-public sealed class Package
+public sealed class Package : IKeepsUnknownKeys
 {
     // -------- identity --------
 
@@ -175,4 +176,8 @@ public sealed class Package
     /// <summary>Display name if set, otherwise the package name.</summary>
     [YamlIgnore]
     public string EffectiveDisplayName => string.IsNullOrWhiteSpace(DisplayName) ? Name : DisplayName!;
+
+    /// <inheritdoc />
+    [YamlIgnore]
+    public Dictionary<string, YamlNode>? UnknownKeys { get; set; }
 }

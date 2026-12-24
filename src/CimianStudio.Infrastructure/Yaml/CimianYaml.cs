@@ -81,7 +81,7 @@ public static class CimianYaml
             raw = raw.TrimEnd('\n') + "\n" + metaYaml;
         }
 
-        return ReorderTopLevelKeys(raw, PkgInfoPriorityKeys, MetadataKey);
+        return ReorderTopLevelKeys(raw, PkgInfoPriorityKeys, MetadataKey, pkgInfo);
     }
 
     public static T? DeserializePkgInfo<T>(string yaml) where T : class
@@ -95,6 +95,7 @@ public static class CimianYaml
         {
             AssignMetadataToModel(pkg, metadata);
         }
+        UnknownYamlKeys.Capture(pkg, LoadRoot(yaml), MetadataKey);
         return pkg;
     }
 
@@ -107,14 +108,21 @@ public static class CimianYaml
     {
         ArgumentNullException.ThrowIfNull(manifest);
         NormalizeIncludedManifestPaths(manifest);
-        return Serializer.Serialize(manifest);
+        var yaml = Serializer.Serialize(manifest);
+        return LoadRoot(yaml) is { } root && UnknownYamlKeys.Restore(manifest, root)
+            ? SaveManifestRoot(root)
+            : yaml;
     }
 
     public static T? DeserializeManifest<T>(string yaml) where T : class
     {
         if (string.IsNullOrEmpty(yaml)) return null;
         var m = Deserializer.Deserialize<T>(yaml);
-        if (m is not null) NormalizeIncludedManifestPaths(m);
+        if (m is not null)
+        {
+            NormalizeIncludedManifestPaths(m);
+            UnknownYamlKeys.Capture(m, LoadRoot(yaml));
+        }
         return m;
     }
 
@@ -175,6 +183,43 @@ public static class CimianYaml
         return null;
     }
 
+    private static YamlMappingNode? LoadRoot(string yaml)
+    {
+        var stream = new YamlStream();
+        using var reader = new StringReader(yaml);
+        stream.Load(reader);
+        return stream.Documents.Count == 0 ? null : stream.Documents[0].RootNode as YamlMappingNode;
+    }
+
+    // Writes a manifest that has keys the model does not know, in the layout Serializer
+    // uses. `name` goes first, where manifests have it; the other keys stay last.
+    private static string SaveManifestRoot(YamlMappingNode root)
+    {
+        var ordered = new YamlMappingNode();
+        foreach (var child in root.Children.OrderBy(c => c.Key is YamlScalarNode { Value: "name" } ? 0 : 1))
+        {
+            ordered.Add(child.Key, child.Value);
+        }
+
+        using var writer = new StringWriter { NewLine = "\n" };
+        var emitter = new Emitter(writer, new EmitterSettings().WithIndentedSequences());
+        new YamlStream(new YamlDocument(ordered)).Save(emitter, assignAnchors: false);
+        return StripDocumentEnd(writer.ToString());
+    }
+
+    private static string StripDocumentEnd(string yaml)
+    {
+        // YamlStream.Save emits CRLF on Windows and appends a `...` document-
+        // end marker — both unwanted. Normalize to `\n` and strip the marker
+        // so output matches the rest of the Cimian YAML corpus.
+        var result = yaml.Replace("\r\n", "\n", StringComparison.Ordinal);
+        if (result.EndsWith("...\n", StringComparison.Ordinal))
+            result = result[..^4];
+        else if (result.EndsWith("...", StringComparison.Ordinal))
+            result = result[..^3];
+        return result.TrimEnd('\n') + "\n";
+    }
+
     private static object? ConvertNode(YamlNode node)
     {
         switch (node)
@@ -202,7 +247,7 @@ public static class CimianYaml
     // order), then everything else alphabetically, then the trailing key
     // (e.g. _metadata) last if present. Parsing via YamlStream preserves
     // nested structure; comments would be lost either way.
-    private static string ReorderTopLevelKeys(string yaml, string[] priority, string trailing)
+    private static string ReorderTopLevelKeys(string yaml, string[] priority, string trailing, object model)
     {
         var stream = new YamlStream();
         using (var reader = new StringReader(yaml))
@@ -211,6 +256,7 @@ public static class CimianYaml
         }
         if (stream.Documents.Count == 0) return yaml;
         if (stream.Documents[0].RootNode is not YamlMappingNode root) return yaml;
+        UnknownYamlKeys.Restore(model, root);
 
         var byKey = new Dictionary<string, KeyValuePair<YamlNode, YamlNode>>(StringComparer.Ordinal);
         foreach (var kvp in root.Children)
@@ -256,16 +302,7 @@ public static class CimianYaml
         var newStream = new YamlStream(newDoc);
         using var writer = new StringWriter();
         newStream.Save(writer, assignAnchors: false);
-        // YamlStream.Save emits CRLF on Windows and appends a `...` document-
-        // end marker — both unwanted. Normalize to `\n` and strip the marker
-        // so output matches the rest of the Cimian YAML corpus.
-        var result = writer.ToString().Replace("\r\n", "\n", StringComparison.Ordinal);
-        if (result.EndsWith("...\n", StringComparison.Ordinal))
-            result = result[..^4];
-        else if (result.EndsWith("...", StringComparison.Ordinal))
-            result = result[..^3];
-        result = result.TrimEnd('\n') + "\n";
-        return result;
+        return StripDocumentEnd(writer.ToString());
     }
 
     // Walks direct string properties, normalizing CRLF to LF and collapsing

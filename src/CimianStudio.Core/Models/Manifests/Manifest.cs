@@ -1,12 +1,13 @@
 namespace CimianStudio.Core.Models.Manifests;
 
+using YamlDotNet.RepresentationModel;
 using YamlDotNet.Serialization;
 
 /// <summary>
 /// Represents a Cimian deployment manifest.
 /// Manifests define which packages should be installed or removed on target machines.
 /// </summary>
-public sealed class Manifest
+public sealed class Manifest : IKeepsUnknownKeys
 {
     [YamlMember(Alias = "display_name")]
     public string? DisplayName { get; set; }
@@ -55,4 +56,8 @@ public sealed class Manifest
     /// </summary>
     [YamlIgnore]
     public DateTime? Created { get; set; }
+
+    /// <inheritdoc />
+    [YamlIgnore]
+    public Dictionary<string, YamlNode>? UnknownKeys { get; set; }
 }

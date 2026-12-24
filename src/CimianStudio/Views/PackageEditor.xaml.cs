@@ -571,6 +571,22 @@ public sealed partial class PackageEditor : UserControl
         return item;
     }
 
+    // A row shows only the fields of its type. While the type stays the same, the item keeps
+    // the values it had for the others.
+    private static void KeepWhatTheRowDoesNotShow(InstallsItem item, InstallsItem original, StackPanel rowStack)
+    {
+        item.UnknownKeys = original.UnknownKeys;
+        if (!string.Equals(item.Type, original.Type ?? "file", StringComparison.OrdinalIgnoreCase)) return;
+
+        var shown = ((StackPanel)rowStack.Children[1]).Children.OfType<TextBox>().Select(box => box.Tag as string).ToHashSet();
+        if (!shown.Contains("path")) item.Path = original.Path;
+        if (!shown.Contains("version")) item.Version = original.Version;
+        if (!shown.Contains("md5checksum")) item.Md5Checksum = original.Md5Checksum;
+        if (!shown.Contains("product_code")) item.ProductCode = original.ProductCode;
+        if (!shown.Contains("upgrade_code")) item.UpgradeCode = original.UpgradeCode;
+        if (!shown.Contains("identity_name")) item.IdentityName = original.IdentityName;
+    }
+
     private List<InstallsItem> ReadInstalls()
     {
         var list = new List<InstallsItem>();
@@ -578,7 +594,9 @@ public sealed partial class PackageEditor : UserControl
         {
             if (child is Border b && b.Child is StackPanel rowStack)
             {
-                list.Add(ReadInstallItemFromPanel(rowStack));
+                var item = ReadInstallItemFromPanel(rowStack);
+                if (b.Tag is InstallsItem original) KeepWhatTheRowDoesNotShow(item, original, rowStack);
+                list.Add(item);
             }
         }
         return list;
@@ -906,8 +924,9 @@ public sealed partial class PackageEditor : UserControl
 
         package.UnattendedInstall = UnattendedInstallBox.IsChecked ?? false;
         package.UnattendedUninstall = UnattendedUninstallBox.IsChecked ?? false;
-        // Tri-state Uninstallable: only emit explicit `true`. Unchecked → null (omit).
-        package.Uninstallable = UninstallableBox.IsChecked == true ? true : null;
+        // A file that says nothing keeps saying nothing. Otherwise write the box as it is:
+        // leaving out `false` would make the package removable, which is Cimian's default.
+        package.Uninstallable = UninstallableBox.IsChecked == true ? true : package.Uninstallable is null ? null : false;
         package.OnDemand = OnDemandBox.IsChecked ?? false;
         // package.InstallerType (top-level) is preserved as loaded; the UI no longer
         // exposes it because Cimian treats installer.type as canonical.
@@ -918,6 +937,10 @@ public sealed partial class PackageEditor : UserControl
         var archs = new List<string>();
         if (ArchX64Box.IsChecked == true) archs.Add("x64");
         if (ArchArm64Box.IsChecked == true) archs.Add("arm64");
+        // x86 and other values have no box, so they stay as they are in the file.
+        archs.AddRange((package.SupportedArchitectures ?? []).Where(a =>
+            !string.Equals(a, "x64", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(a, "arm64", StringComparison.OrdinalIgnoreCase)));
         package.SupportedArchitectures = archs.Count == 0 ? null : archs;
         package.BlockingApplications = NullIfEmpty(BlockingPicker.GetItems());
         package.Requires = NullIfEmpty(RequiresPicker.GetItems());

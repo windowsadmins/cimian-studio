@@ -1,5 +1,6 @@
 namespace CimianStudio.Core.Models.Packages;
 
+using YamlDotNet.RepresentationModel;
 using YamlDotNet.Serialization;
 
 /// <summary>
@@ -8,7 +9,7 @@ using YamlDotNet.Serialization;
 /// and order matches the canonical layout written by <c>cli/cimiimport</c>:
 /// <c>type, path, md5checksum, version, product_code, upgrade_code, identity_name</c>.
 /// </summary>
-public sealed class InstallsItem
+public sealed class InstallsItem : IKeepsUnknownKeys
 {
     [YamlMember(Alias = "type", Order = 1)]
     public string? Type { get; set; }
@@ -30,4 +31,8 @@ public sealed class InstallsItem
 
     [YamlMember(Alias = "identity_name", Order = 7)]
     public string? IdentityName { get; set; }
+
+    /// <inheritdoc />
+    [YamlIgnore]
+    public Dictionary<string, YamlNode>? UnknownKeys { get; set; }
 }
