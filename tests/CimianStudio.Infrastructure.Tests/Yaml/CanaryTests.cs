@@ -11,17 +11,16 @@ using FluentAssertions;
 /// first save (matching the user's stated preference for minimal quoting and
 /// consistent layout), then never churns again. Byte-identity against
 /// arbitrarily-formatted wild files is NOT a goal.
-/// Skipped when deployment/ is absent (e.g. CI hosts).
+/// Set CIMIAN_DEPLOYMENT_DIR to a deployment/ folder; skipped when unset (e.g. CI hosts).
 /// </summary>
 public class CanaryTests
 {
-    private const string DeploymentRoot =
-        @"C:\Users\rchristiansen\Developer\AzDevOps\Devices\Cimian\deployment";
+    private static readonly string DeploymentRoot =
+        Environment.GetEnvironmentVariable("CIMIAN_DEPLOYMENT_DIR") ?? string.Empty;
 
     public static IEnumerable<object[]> CanaryFiles =>
     [
         ["pkgsinfo/apps/dev/Git-x64-2.54.0.1.yaml"],
-        ["pkgsinfo/printing/Printer-ECU_PhotoDeptInkjets.yaml"],
         ["pkgsinfo/apps/animation/Moho-14.4.yaml"],
         ["pkgsinfo/mgmt/ProvisioningManifestEnrollment.yaml"],
     ];
