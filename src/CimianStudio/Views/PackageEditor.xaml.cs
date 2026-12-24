@@ -127,7 +127,7 @@ public sealed partial class PackageEditor : UserControl
         try
         {
             var allPackages = await _packageService.GetAllPackagesAsync().ConfigureAwait(true);
-            _knownPackageNames = [.. allPackages
+            _knownPackageNames = (string[])[.. allPackages
                 .Select(p => p.Name)
                 .Where(n => !string.IsNullOrWhiteSpace(n))
                 .Distinct(StringComparer.OrdinalIgnoreCase)

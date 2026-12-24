@@ -4,8 +4,7 @@ using CimianStudio.Core.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Windows.Storage.Pickers;
-using WinRT.Interop;
+using Microsoft.Windows.Storage.Pickers;
 
 /// <summary>
 /// Settings card for the Import tab: detects <c>cimiimport.exe</c>, lets the
@@ -68,9 +67,8 @@ public sealed class CimiimportSectionProvider : ISettingsSectionProvider
         browseBtn.Click += async (_, _) =>
         {
             if (App.MainWindowInstance is not { } window) return;
-            var picker = new FileOpenPicker();
+            var picker = new FileOpenPicker(window.AppWindow.Id);
             picker.FileTypeFilter.Add(".exe");
-            InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(window));
             var file = await picker.PickSingleFileAsync();
             if (file is not null) _toolBox.Text = file.Path;
         };

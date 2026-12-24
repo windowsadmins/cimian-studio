@@ -5,9 +5,8 @@ using CimianStudio.Core.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Windows.Storage.Pickers;
+using Microsoft.Windows.Storage.Pickers;
 using Windows.System;
-using WinRT.Interop;
 
 /// <summary>
 /// Settings card for the Build tab: configures the projects folder + the
@@ -205,9 +204,7 @@ public sealed class BuildSectionProvider : ISettingsSectionProvider
     private static async Task<string?> PickFolderAsync()
     {
         if (App.MainWindowInstance is not { } window) return null;
-        var picker = new FolderPicker();
-        picker.FileTypeFilter.Add("*");
-        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(window));
+        var picker = new FolderPicker(window.AppWindow.Id);
         var folder = await picker.PickSingleFolderAsync();
         return folder?.Path;
     }
@@ -215,9 +212,8 @@ public sealed class BuildSectionProvider : ISettingsSectionProvider
     private static async Task<string?> PickExecutableAsync()
     {
         if (App.MainWindowInstance is not { } window) return null;
-        var picker = new FileOpenPicker();
+        var picker = new FileOpenPicker(window.AppWindow.Id);
         picker.FileTypeFilter.Add(".exe");
-        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(window));
         var file = await picker.PickSingleFileAsync();
         return file?.Path;
     }

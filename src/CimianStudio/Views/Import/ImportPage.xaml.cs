@@ -7,8 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
-using Windows.Storage.Pickers;
-using WinRT.Interop;
+using Microsoft.Windows.Storage.Pickers;
 
 /// <summary>
 /// Front-end for <c>cimiimport.exe</c>. CimianStudio collects a queue of
@@ -95,12 +94,11 @@ public sealed partial class ImportPage : Page
     private async void OnPickFileClicked(object sender, RoutedEventArgs e)
     {
         if (App.MainWindowInstance is not { } window) return;
-        var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.Downloads };
+        var picker = new FileOpenPicker(window.AppWindow.Id) { SuggestedStartLocation = PickerLocationId.Downloads };
         foreach (var ext in new[] { ".msi", ".exe", ".nupkg", ".msix", ".msixbundle", ".appx" })
         {
             picker.FileTypeFilter.Add(ext);
         }
-        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(window));
         var files = await picker.PickMultipleFilesAsync();
         if (files is null || files.Count == 0) return;
         EnqueueAndShow(files.Select(f => f.Path).ToList());
@@ -162,9 +160,8 @@ public sealed partial class ImportPage : Page
     private async void OnPickUninstallerClicked(object sender, RoutedEventArgs e)
     {
         if (App.MainWindowInstance is not { } window) return;
-        var picker = new FileOpenPicker();
+        var picker = new FileOpenPicker(window.AppWindow.Id);
         picker.FileTypeFilter.Add("*");
-        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(window));
         var file = await picker.PickSingleFileAsync();
         if (file is not null) UninstallerBox.Text = file.Path;
     }
@@ -215,10 +212,9 @@ public sealed partial class ImportPage : Page
         browse.Click += async (_, _) =>
         {
             if (App.MainWindowInstance is not { } window) return;
-            var picker = new FileOpenPicker();
+            var picker = new FileOpenPicker(window.AppWindow.Id);
             picker.FileTypeFilter.Add(".ps1");
             picker.FileTypeFilter.Add("*");
-            InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(window));
             var file = await picker.PickSingleFileAsync();
             if (file is not null) box.Text = file.Path;
         };

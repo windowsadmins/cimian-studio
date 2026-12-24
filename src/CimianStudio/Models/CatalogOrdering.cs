@@ -11,7 +11,7 @@ public static class CatalogOrdering
     // Hard-coded for now; can be promoted to AppSettings later for repos with
     // different pipelines.
     public static IReadOnlyList<string> PreferredOrder { get; } =
-        ["Development", "Testing", "Staging", "Production"];
+        (string[])["Development", "Testing", "Staging", "Production"];
 
     public static IEnumerable<string> Sort(IEnumerable<string> catalogs)
     {

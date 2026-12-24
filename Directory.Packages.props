@@ -5,8 +5,8 @@
 
   <ItemGroup>
     <!-- Windows App SDK / WinUI 3 -->
-    <PackageVersion Include="Microsoft.WindowsAppSDK" Version="1.6.250108002" />
-    <PackageVersion Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.1742" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
+    <PackageVersion Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.4654" />
 
     <!-- MVVM -->
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.0" />
@@ -15,7 +15,7 @@
     <PackageVersion Include="CommunityToolkit.WinUI.UI.Controls" Version="7.1.2" />
 
     <!-- YAML -->
-    <PackageVersion Include="YamlDotNet" Version="16.3.0" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
 
     <!-- Git -->
     <PackageVersion Include="LibGit2Sharp" Version="0.31.0" />
