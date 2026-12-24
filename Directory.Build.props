@@ -30,7 +30,7 @@
     <Company>windowsadmins</Company>
     <Product>Cimian Studio</Product>
     <Copyright>Copyright (c) 2025 Windows Admins Community</Copyright>
-    <RepositoryUrl>https://github.com/windowsadmins/cimianstudio</RepositoryUrl>
+    <RepositoryUrl>https://github.com/windowsadmins/cimian-studio</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
 </Project>

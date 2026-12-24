@@ -11,11 +11,11 @@ using System.Text.RegularExpressions;
 public static class PredicateParser
 {
     private static readonly Regex AnyRow = new(
-        @"^\s*ANY\s+(?<key>\w+)\s+(?<op>==|!=|<=|>=|<|>|CONTAINS|BEGINSWITH|ENDSWITH|LIKE|MATCHES)\s+(?<val>.+?)\s*$",
+        @"^\s*ANY\s+(?<key>\w+)\s+(?<op>==|!=|<=|>=|<|>|CONTAINS|BEGINSWITH|ENDSWITH|LIKE)\s+(?<val>.+?)\s*$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex SimpleRow = new(
-        @"^\s*(?<key>\w+)\s+(?<op>==|!=|<=|>=|<|>|CONTAINS|BEGINSWITH|ENDSWITH|LIKE|MATCHES)\s+(?<val>.+?)\s*$",
+        @"^\s*(?<key>\w+)\s+(?<op>==|!=|<=|>=|<|>|CONTAINS|BEGINSWITH|ENDSWITH|LIKE)\s+(?<val>.+?)\s*$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public static bool TryParse(string predicate, out PredicateBuilder builder)

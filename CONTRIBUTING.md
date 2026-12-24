@@ -22,8 +22,8 @@ Thank you for your interest in contributing to CimianStudio. This document provi
 ### Building the Project
 
 ```powershell
-git clone https://github.com/windowsadmins/cimianstudio.git
-cd cimianstudio
+git clone https://github.com/windowsadmins/cimian-studio.git
+cd cimian-studio
 dotnet restore
 dotnet build
 ```
