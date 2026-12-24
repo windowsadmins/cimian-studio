@@ -111,7 +111,7 @@ public sealed partial class CategoriesViewModel : ObservableObject
             yield return new CategoryGroup
             {
                 Name = name,
-                Packages = [.. items.OrderBy(p => p.EffectiveDisplayName, StringComparer.OrdinalIgnoreCase)],
+                Packages = (Package[])[.. items.OrderBy(p => p.EffectiveDisplayName, StringComparer.OrdinalIgnoreCase)],
             };
         }
         if (uncategorized.Count > 0)
@@ -119,7 +119,7 @@ public sealed partial class CategoriesViewModel : ObservableObject
             yield return new CategoryGroup
             {
                 Name = UncategorizedLabel,
-                Packages = [.. uncategorized.OrderBy(p => p.EffectiveDisplayName, StringComparer.OrdinalIgnoreCase)],
+                Packages = (Package[])[.. uncategorized.OrderBy(p => p.EffectiveDisplayName, StringComparer.OrdinalIgnoreCase)],
             };
         }
     }

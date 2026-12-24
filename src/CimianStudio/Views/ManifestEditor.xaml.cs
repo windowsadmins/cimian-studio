@@ -116,7 +116,7 @@ public sealed partial class ManifestEditor : UserControl
         try
         {
             var allPackages = await _packageService.GetAllPackagesAsync().ConfigureAwait(true);
-            _knownPackageNames = [.. allPackages
+            _knownPackageNames = (string[])[.. allPackages
                 .Select(p => p.Name)
                 .Where(n => !string.IsNullOrWhiteSpace(n))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -130,7 +130,7 @@ public sealed partial class ManifestEditor : UserControl
         try
         {
             var allManifests = await _manifestService.GetAllManifestsAsync().ConfigureAwait(true);
-            _knownManifestNames = [.. allManifests
+            _knownManifestNames = (string[])[.. allManifests
                 .Select(m => m.Name)
                 .Where(n => !string.IsNullOrWhiteSpace(n))
                 .Select(n => n!)

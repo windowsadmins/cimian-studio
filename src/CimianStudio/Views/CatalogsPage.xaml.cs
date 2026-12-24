@@ -191,7 +191,7 @@ public sealed partial class CatalogsPage : Page
         }
 
         var dialog = new CatalogCompareDialog { XamlRoot = XamlRoot };
-        dialog.SetCatalogs([.. ViewModel.Catalogs], preferredA: ViewModel.SelectedCatalog);
+        dialog.SetCatalogs((Core.Models.Catalogs.Catalog[])[.. ViewModel.Catalogs], preferredA: ViewModel.SelectedCatalog);
         await dialog.ShowAsync();
     }
 

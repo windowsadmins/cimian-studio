@@ -106,7 +106,7 @@ public sealed partial class DevelopersViewModel : ObservableObject
             yield return new DeveloperGroup
             {
                 Name = name,
-                Packages = [.. items.OrderBy(p => p.EffectiveDisplayName, StringComparer.OrdinalIgnoreCase)],
+                Packages = (Package[])[.. items.OrderBy(p => p.EffectiveDisplayName, StringComparer.OrdinalIgnoreCase)],
             };
         }
         if (unknown.Count > 0)
@@ -114,7 +114,7 @@ public sealed partial class DevelopersViewModel : ObservableObject
             yield return new DeveloperGroup
             {
                 Name = UnknownLabel,
-                Packages = [.. unknown.OrderBy(p => p.EffectiveDisplayName, StringComparer.OrdinalIgnoreCase)],
+                Packages = (Package[])[.. unknown.OrderBy(p => p.EffectiveDisplayName, StringComparer.OrdinalIgnoreCase)],
             };
         }
     }
