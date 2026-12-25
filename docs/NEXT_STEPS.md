@@ -7,7 +7,7 @@ Goal: take the launchable scaffold from `IMPLEMENTATION_STATUS.md` to a usable M
 
 - **Read** `IMPLEMENTATION_STATUS.md` for what already exists and what doesn't.
 - **Read** `PROJECT_PLAN.md` for the original phased plan.
-- **Working dir** for this session: `C:\Users\rchristiansen\Developer\AzDevOps\Devices\Cimian\packages\CimianStudio\`.
+- **Working dir** for this session: `C:\src\CimianStudio\`.
 - **Build/launch loop:**
   ```pwsh
   dotnet build src\CimianStudio\CimianStudio.csproj -c Debug -p:Platform=x64
@@ -310,6 +310,6 @@ The CimianStudio repo is a git submodule. Push commits directly to `main` on htt
 ## How to start the next session
 
 ```pwsh
-cd C:\Users\rchristiansen\Developer\AzDevOps\Devices\Cimian\packages\CimianStudio
+cd C:\src\CimianStudio
 claude  # then: "Read docs/IMPLEMENTATION_STATUS.md and docs/NEXT_STEPS.md, then begin Step 1"
 ```

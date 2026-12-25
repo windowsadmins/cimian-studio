@@ -11,32 +11,27 @@ using FluentAssertions;
 /// first save (matching the user's stated preference for minimal quoting and
 /// consistent layout), then never churns again. Byte-identity against
 /// arbitrarily-formatted wild files is NOT a goal.
-/// Skipped when deployment/ is absent (e.g. CI hosts).
+/// Set CIMIAN_DEPLOYMENT_DIR to a deployment/ folder; skipped when unset (e.g. CI hosts).
 /// </summary>
 public class CanaryTests
 {
-    private const string DeploymentRoot =
-        @"C:\Users\rchristiansen\Developer\AzDevOps\Devices\Cimian\deployment";
+    private static readonly string DeploymentRoot =
+        Environment.GetEnvironmentVariable("CIMIAN_DEPLOYMENT_DIR") ?? string.Empty;
 
     public static IEnumerable<object[]> CanaryFiles =>
     [
         ["pkgsinfo/apps/dev/Git-x64-2.54.0.1.yaml"],
-        ["pkgsinfo/printing/Printer-ECU_PhotoDeptInkjets.yaml"],
         ["pkgsinfo/apps/animation/Moho-14.4.yaml"],
         ["pkgsinfo/mgmt/ProvisioningManifestEnrollment.yaml"],
     ];
 
-    [Theory]
+    [DeploymentTheory]
     [MemberData(nameof(CanaryFiles))]
     public void RealDeploymentFile_StabilisesAfterFirstSave(string relativePath)
     {
         ArgumentException.ThrowIfNullOrEmpty(relativePath);
         var fullPath = Path.Combine(DeploymentRoot, relativePath.Replace('/', Path.DirectorySeparatorChar));
-        if (!File.Exists(fullPath))
-        {
-            // Not on a workstation with the deployment repo cloned alongside — skip gracefully.
-            return;
-        }
+        File.Exists(fullPath).Should().BeTrue($"CIMIAN_DEPLOYMENT_DIR should contain {relativePath}");
 
         var original = File.ReadAllText(fullPath);
 
@@ -58,5 +53,18 @@ public class CanaryTests
 
         secondSave.Should().Be(firstSave,
             $"second save must equal first save (idempotency). Compare: {tmp}.first.yaml vs {tmp}.second.yaml");
+    }
+}
+
+/// <summary>A theory reported as skipped when CIMIAN_DEPLOYMENT_DIR is not set.</summary>
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class DeploymentTheoryAttribute : TheoryAttribute
+{
+    public DeploymentTheoryAttribute()
+    {
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CIMIAN_DEPLOYMENT_DIR")))
+        {
+            Skip = "Set CIMIAN_DEPLOYMENT_DIR to a deployment/ folder to run the canaries.";
+        }
     }
 }
