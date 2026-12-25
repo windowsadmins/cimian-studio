@@ -25,17 +25,13 @@ public class CanaryTests
         ["pkgsinfo/mgmt/ProvisioningManifestEnrollment.yaml"],
     ];
 
-    [Theory]
+    [DeploymentTheory]
     [MemberData(nameof(CanaryFiles))]
     public void RealDeploymentFile_StabilisesAfterFirstSave(string relativePath)
     {
         ArgumentException.ThrowIfNullOrEmpty(relativePath);
         var fullPath = Path.Combine(DeploymentRoot, relativePath.Replace('/', Path.DirectorySeparatorChar));
-        if (!File.Exists(fullPath))
-        {
-            // Not on a workstation with the deployment repo cloned alongside — skip gracefully.
-            return;
-        }
+        File.Exists(fullPath).Should().BeTrue($"CIMIAN_DEPLOYMENT_DIR should contain {relativePath}");
 
         var original = File.ReadAllText(fullPath);
 
@@ -57,5 +53,18 @@ public class CanaryTests
 
         secondSave.Should().Be(firstSave,
             $"second save must equal first save (idempotency). Compare: {tmp}.first.yaml vs {tmp}.second.yaml");
+    }
+}
+
+/// <summary>A theory reported as skipped when CIMIAN_DEPLOYMENT_DIR is not set.</summary>
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class DeploymentTheoryAttribute : TheoryAttribute
+{
+    public DeploymentTheoryAttribute()
+    {
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CIMIAN_DEPLOYMENT_DIR")))
+        {
+            Skip = "Set CIMIAN_DEPLOYMENT_DIR to a deployment/ folder to run the canaries.";
+        }
     }
 }
