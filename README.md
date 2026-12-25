@@ -17,8 +17,8 @@ CimianStudio provides a graphical interface similar to MunkiAdmin (macOS) but de
 ## Requirements
 
 - Windows 10 version 1809 or later
-- .NET 10 Runtime
-- Cimian client tools (optional, for catalog generation)
+- No separate .NET or Windows App SDK runtime for release builds, which are self-contained
+- Cimian client tools (optional; catalog rebuilds, imports and builds run `makecatalogs`, `cimiimport` and `cimipkg`)
 
 ## Getting Started
 
@@ -67,8 +67,6 @@ CimianStudio/
 - .NET 10 with WinUI 3 (Windows App SDK)
 - MVVM architecture with CommunityToolkit.Mvvm
 - YamlDotNet for YAML serialization
-- Entity Framework Core with SQLite for local caching
-- Serilog for structured logging
 
 ## Contributing
 
@@ -80,5 +78,5 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE) for detai
 
 ## Related Projects
 
-- [Cimian](https://github.com/almenscorner/cimian) - Windows software deployment system
+- [Cimian](https://github.com/windowsadmins/cimian) - Windows software deployment system
 - [MunkiAdmin](https://github.com/hjuutilainen/munkiadmin) - macOS Munki repository manager (inspiration)
