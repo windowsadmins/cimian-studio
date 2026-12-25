@@ -37,18 +37,17 @@ public static class PredicateSerializer
         var keypath = PredicateKeypaths.Find(row.Keypath);
         var value = RenderValue(row.Value, keypath?.ValueType ?? PredicateValueType.String);
 
-        // Collection facts compare against a single membership value via ANY.
+        // Collection facts compare against a single membership value via ANY. Excluding a
+        // value negates the whole membership test: ANY ... != is true whenever any other
+        // value is present.
         if (keypath?.ValueType == PredicateValueType.StringList)
         {
-            var op = row.OperatorToken switch
-            {
-                "CONTAINS" => "==",
-                "NOT CONTAINS" => "!=",
-                _ => row.OperatorToken,
-            };
-            return new StringBuilder()
+            var negated = row.OperatorToken is "NOT CONTAINS" or "!=";
+            var op = negated || row.OperatorToken == "CONTAINS" ? "==" : row.OperatorToken;
+            var any = new StringBuilder()
                 .Append("ANY ").Append(row.Keypath).Append(' ').Append(op).Append(' ').Append(value)
                 .ToString();
+            return negated ? $"NOT ({any})" : any;
         }
 
         return new StringBuilder()
