@@ -14,6 +14,12 @@ public static class PredicateParser
         @"^\s*ANY\s+(?<key>\w+)\s+(?<op>==|!=|<=|>=|<|>|CONTAINS|BEGINSWITH|ENDSWITH|LIKE)\s+(?<val>.+?)\s*$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    // `NOT (ANY catalogs == 'X')`, the form written for "does not contain". The value is
+    // matched strictly so the pattern never runs on into a following row.
+    private static readonly Regex NotAnyRow = new(
+        @"^\s*NOT\s*\(\s*ANY\s+(?<key>\w+)\s*==\s*(?<val>'(?:\\'|[^'])*'|""[^""]*""|[^\s()'""]+)\s*\)\s*$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     private static readonly Regex SimpleRow = new(
         @"^\s*(?<key>\w+)\s+(?<op>==|!=|<=|>=|<|>|CONTAINS|BEGINSWITH|ENDSWITH|LIKE)\s+(?<val>.+?)\s*$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -27,11 +33,12 @@ public static class PredicateParser
         var compound = CompoundType.All;
         var separator = " AND ";
 
-        // Detect outer NOT(...) wrapper for the "None" compound.
-        if (text.StartsWith("NOT", StringComparison.OrdinalIgnoreCase))
+        // Detect outer NOT(...) wrapper for the "None" compound. A lone negated membership
+        // test is a row of its own, and `NOT (a) AND NOT (b)` has no outer wrapper.
+        if (text.StartsWith("NOT", StringComparison.OrdinalIgnoreCase) && !NotAnyRow.IsMatch(text))
         {
             var inner = text[3..].TrimStart();
-            if (inner.StartsWith('(') && inner.EndsWith(')'))
+            if (IsSingleGroup(inner))
             {
                 compound = CompoundType.None;
                 text = inner[1..^1].Trim();
@@ -68,6 +75,17 @@ public static class PredicateParser
 
     private static PredicateRow? ParseRow(string raw)
     {
+        var negated = NotAnyRow.Match(raw);
+        if (negated.Success)
+        {
+            return new PredicateRow
+            {
+                Keypath = negated.Groups["key"].Value,
+                OperatorToken = "NOT CONTAINS",
+                Value = UnquoteValue(negated.Groups["val"].Value),
+            };
+        }
+
         var match = AnyRow.Match(raw);
         var isAny = match.Success;
         if (!isAny) match = SimpleRow.Match(raw);
@@ -78,14 +96,11 @@ public static class PredicateParser
         var val = UnquoteValue(match.Groups["val"].Value);
 
         // Translate `ANY catalogs == 'X'` back into the friendly Contains for the UI.
+        // `ANY ... !=` has no row form and stays as typed.
         if (isAny)
         {
-            op = op switch
-            {
-                "==" => "CONTAINS",
-                "!=" => "NOT CONTAINS",
-                _ => op,
-            };
+            if (op == "!=") return null;
+            if (op == "==") op = "CONTAINS";
         }
 
         return new PredicateRow
@@ -94,6 +109,36 @@ public static class PredicateParser
             OperatorToken = op,
             Value = val,
         };
+    }
+
+    /// <summary>Whether the text's first parenthesis closes at its last character.</summary>
+    private static bool IsSingleGroup(string text)
+    {
+        if (text.Length < 2 || text[0] != '(' || text[^1] != ')') return false;
+
+        var depth = 0;
+        var quote = '\0';
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (quote != '\0')
+            {
+                if (c == quote && text[i - 1] != '\\') quote = '\0';
+            }
+            else if (c is '\'' or '"')
+            {
+                quote = c;
+            }
+            else if (c == '(')
+            {
+                depth++;
+            }
+            else if (c == ')' && --depth == 0)
+            {
+                return i == text.Length - 1;
+            }
+        }
+        return false;
     }
 
     private static string UnquoteValue(string raw)
