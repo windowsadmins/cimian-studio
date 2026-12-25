@@ -40,6 +40,7 @@ public sealed partial class PredicateEditorDialog : ContentDialog
             try { CustomTextBox.Text = initial ?? string.Empty; }
             finally { _suppressCustomDirty = false; }
             ShowCustomTab(force: !string.IsNullOrWhiteSpace(initial));
+            PredicateTabButton.IsEnabled = string.IsNullOrWhiteSpace(initial);
         }
 
         RenderBuilder();
@@ -79,6 +80,8 @@ public sealed partial class PredicateEditorDialog : ContentDialog
 
     private void ShowCustomTab(bool force = false)
     {
+        // Clicking Custom while already there must not rewrite the text from the rows.
+        var fromRows = PredicateTab.Visibility == Visibility.Visible;
         PredicateTabButton.IsChecked = false;
         CustomTabButton.IsChecked = true;
         PredicateTab.Visibility = Visibility.Collapsed;
@@ -87,7 +90,7 @@ public sealed partial class PredicateEditorDialog : ContentDialog
         // Sync Predicate → Custom only when the user hasn't manually edited the
         // custom text. `force` is used during ctor to seat an unparseable initial
         // value verbatim without it being treated as a dirty edit.
-        if (!force && !_customDirty)
+        if (!force && fromRows && !_customDirty)
         {
             _suppressCustomDirty = true;
             try
@@ -103,6 +106,8 @@ public sealed partial class PredicateEditorDialog : ContentDialog
 
     private void OnCustomTextChanged(object sender, TextChangedEventArgs e)
     {
+        // Rows that cannot hold the text would replace it, so the rows stay out of reach.
+        PredicateTabButton.IsEnabled = PredicateParser.TryParse(CustomTextBox.Text ?? string.Empty, out _);
         if (_suppressCustomDirty) return;
         _customDirty = true;
     }
