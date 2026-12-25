@@ -5,4 +5,11 @@ product:
   identifier: ${PACKAGE_ID_PREFIX}.${ARCH}.CimianStudio
   description: WinUI 3 administrator dashboard for Cimian-managed devices.
 postinstall_action: script
+# Earlier packages of the same tool under other UpgradeCodes, removed on install
+# so only one entry is left in Programs and Features.
+supersedes:
+  - 'F94F216A-CCD1-5A92-AAC4-F93B282AD93B'
+  - '0951B7AC-98D5-51A1-9D39-7790B2AD3446'
+  - '62273ABE-21FB-5EF1-970D-B42605F29D0E'
+  - '766803FB-F366-5323-AC86-558524F446EA'
 install_location: 'C:\Program Files\CimianStudio'
