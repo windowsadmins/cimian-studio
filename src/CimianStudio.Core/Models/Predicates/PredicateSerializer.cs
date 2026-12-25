@@ -25,7 +25,7 @@ public static class PredicateSerializer
         return builder.Compound switch
         {
             CompoundType.Any => string.Join(" OR ", parts),
-            CompoundType.None => "NOT (" + string.Join(" AND ", parts) + ")",
+            CompoundType.None => "NOT (" + string.Join(" OR ", parts) + ")",
             _ => string.Join(" AND ", parts),
         };
     }
@@ -61,13 +61,15 @@ public static class PredicateSerializer
         return type switch
         {
             PredicateValueType.Integer or PredicateValueType.Boolean =>
-                raw.Length == 0 ? "0" : raw.Trim(),
-            PredicateValueType.Date => $"'{Escape(raw)}'",
-            _ => $"'{Escape(raw)}'",
+                raw.Length == 0 ? "0"
+                : PredicateParser.IsBareValue(raw.Trim()) ? raw.Trim()
+                : Quote(raw),
+            _ => Quote(raw),
         };
     }
 
-    private static string Escape(string s) => s.Replace("'", "\\'", StringComparison.Ordinal);
+    // The client has no escape inside a quoted value, so pick the quote the value lacks.
+    private static string Quote(string s) => s.Contains('\'', StringComparison.Ordinal) ? $"\"{s}\"" : $"'{s}'";
 
     public static string ToFriendlyString(PredicateBuilder builder)
     {

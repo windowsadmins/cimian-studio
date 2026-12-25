@@ -9,7 +9,7 @@ public enum CompoundType
     All,
     /// <summary>OR — any single row matching is enough.</summary>
     Any,
-    /// <summary>NOT(all of …) — none of the rows match.</summary>
+    /// <summary>NOT(any of …) — none of the rows match.</summary>
     None,
 }
 
