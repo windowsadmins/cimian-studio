@@ -16,7 +16,6 @@ public static class PredicateOperators
     public static readonly PredicateOperator BeginsWith = new("BEGINSWITH", "begins with");
     public static readonly PredicateOperator EndsWith = new("ENDSWITH", "ends with");
     public static readonly PredicateOperator Like = new("LIKE", "is like");
-    public static readonly PredicateOperator Matches = new("MATCHES", "matches");
     public static readonly PredicateOperator GreaterThan = new(">", "is greater than");
     public static readonly PredicateOperator GreaterOrEqual = new(">=", "is at least");
     public static readonly PredicateOperator LessThan = new("<", "is less than");
@@ -28,7 +27,7 @@ public static class PredicateOperators
         PredicateValueType.Date => [Equal, NotEqual, BeginsWith, GreaterThan, LessThan],
         PredicateValueType.Boolean => [Equal, NotEqual],
         PredicateValueType.StringList => [Contains, DoesNotContain, Equal, NotEqual],
-        _ => [Equal, NotEqual, Contains, BeginsWith, EndsWith, Like, Matches],
+        _ => [Equal, NotEqual, Contains, BeginsWith, EndsWith, Like],
     };
 
     public static PredicateOperator FindByToken(string token)
@@ -44,7 +43,7 @@ public static class PredicateOperators
 
     public static readonly IReadOnlyList<PredicateOperator> All =
     [
-        Equal, NotEqual, Contains, DoesNotContain, BeginsWith, EndsWith, Like, Matches,
+        Equal, NotEqual, Contains, DoesNotContain, BeginsWith, EndsWith, Like,
         GreaterThan, GreaterOrEqual, LessThan, LessOrEqual,
     ];
 }

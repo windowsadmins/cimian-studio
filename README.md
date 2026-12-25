@@ -28,8 +28,8 @@ CimianStudio provides a graphical interface similar to MunkiAdmin (macOS) but de
 2. Clone this repository:
 
 ```powershell
-git clone https://github.com/windowsadmins/cimianstudio.git
-cd cimianstudio
+git clone https://github.com/windowsadmins/cimian-studio.git
+cd cimian-studio
 ```
 
 ### Building

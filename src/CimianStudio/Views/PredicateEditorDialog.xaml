@@ -74,7 +74,7 @@
                          FontFamily="Cascadia Mono, Consolas"
                          BorderThickness="0"
                          TextChanged="OnCustomTextChanged"
-                         PlaceholderText="hostname == 'MAC-123' AND os_vers_major >= 11" />
+                         PlaceholderText="hostname == 'MAC-123' AND os_build_number >= 22000" />
             </Border>
         </Grid>
     </Grid>
