@@ -75,3 +75,8 @@ The `Views/Import/ImportPage.xaml.cs` wizard is *purely UI*: drag-drop, queue, f
 - Looks up cert by subject (default `YourOrg`, override `$env:CIMIAN_CERT_SUBJECT`), prefers `CurrentUser\My`, falls back to `LocalMachine\My`.
 - Tries in-process `signtool` against three RFC3161 TSAs in order (DigiCert, Sectigo, Entrust). If ASR denies modification of the fresh binary, falls back to `sudo signtool` — **one** elevated invocation that signs every file in one shot, not one UAC prompt per file. Don't refactor this into per-file `Invoke-SignArtifact` calls during release builds.
 - The full release pipeline signs CimianStudio-shipped binaries only and **leaves Microsoft.*/Windows App SDK runtime DLLs alone** — re-signing them invalidates Microsoft's signatures.
+
+## Wiki
+
+- The wiki source is `wiki/`; edit pages there, not on the GitHub wiki.
+- A change to behaviour, flags, settings or paths updates the matching page in the same pull request.
