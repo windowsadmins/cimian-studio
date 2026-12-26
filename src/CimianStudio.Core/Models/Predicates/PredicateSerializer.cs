@@ -12,6 +12,7 @@ public static class PredicateSerializer
     public static string ToPredicateString(PredicateBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
+        if (FindProblem(builder) is { } problem) throw new InvalidOperationException(problem);
         if (builder.Rows.Count == 0) return string.Empty;
 
         var parts = new List<string>();
@@ -28,6 +29,20 @@ public static class PredicateSerializer
             CompoundType.None => "NOT (" + string.Join(" OR ", parts) + ")",
             _ => string.Join(" AND ", parts),
         };
+    }
+
+    /// <summary>Why the client could not read what these rows say, or null when it can.</summary>
+    public static string? FindProblem(PredicateBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        foreach (var row in builder.Rows)
+        {
+            if (row.Value is { } value && value.Contains('\'', StringComparison.Ordinal) && value.Contains('"', StringComparison.Ordinal))
+            {
+                return $"The value {value} contains both quote characters (' and \"). The Cimian client cannot read such a value; remove one kind of quote.";
+            }
+        }
+        return null;
     }
 
     private static string RenderRow(PredicateRow row)
