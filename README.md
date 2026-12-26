@@ -68,6 +68,10 @@ CimianStudio/
 - MVVM architecture with CommunityToolkit.Mvvm
 - YamlDotNet for YAML serialization
 
+## Documentation
+
+The [wiki](https://github.com/windowsadmins/cimian-studio/wiki) is published from the [`wiki/`](wiki) folder. Change a page there by pull request; edits made directly on the wiki are overwritten.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on contributing to this project.
