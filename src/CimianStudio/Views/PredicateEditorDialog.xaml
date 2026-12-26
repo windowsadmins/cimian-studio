@@ -17,7 +17,10 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
+
+        <InfoBar x:Name="ProblemBar" Grid.Row="2" Severity="Error" IsClosable="False" IsOpen="False" />
 
         <!-- Tab pill -->
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">

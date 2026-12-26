@@ -123,4 +123,16 @@ public class PredicateRoundTripTests
 
         PredicateSerializer.ToPredicateString(builder).Should().Be("username == \"O'Brien\"");
     }
+
+    [Fact]
+    public void ValueWithBothQuotes_IsNotWritten()
+    {
+        // The client ends a value at the next matching quote and has no escape.
+        var builder = new PredicateBuilder();
+        builder.Rows.Add(new PredicateRow { Keypath = "username", OperatorToken = "==", Value = "O'Brien \"Bo\"" });
+
+        var write = () => PredicateSerializer.ToPredicateString(builder);
+
+        write.Should().Throw<InvalidOperationException>().WithMessage("*both quote characters*");
+    }
 }

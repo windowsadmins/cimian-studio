@@ -12,36 +12,25 @@ using Microsoft.UI.Xaml.Controls;
 /// </summary>
 public sealed partial class PredicateEditorDialog : ContentDialog
 {
-    private PredicateBuilder _builder = new();
+    private readonly PredicateDraft _draft;
     private bool _suppressEvents;
-    // Tracks user edits in the Custom tab. Once dirty, switching Builder→Custom no
-    // longer overwrites the user's text — they keep whatever they typed.
-    private bool _customDirty;
-    private bool _suppressCustomDirty;
+
+    private PredicateBuilder Builder => _draft.Builder;
 
     /// <summary>The final predicate string, available after <c>ShowAsync()</c>.</summary>
     public string Predicate { get; private set; } = string.Empty;
 
     public PredicateEditorDialog(string? initial)
     {
+        _draft = new PredicateDraft(initial);
         InitializeComponent();
 
-        if (!string.IsNullOrWhiteSpace(initial) && PredicateParser.TryParse(initial, out var parsed))
+        if (_draft.EditingText)
         {
-            _builder = parsed;
+            CustomTextBox.Text = _draft.Text;
+            PredicateTabButton.IsEnabled = false;
         }
-        else
-        {
-            _builder = new PredicateBuilder();
-            // Seed the initial text without marking it as a user edit — that way
-            // an unparseable initial value lands in Custom but the dirty flag stays
-            // false (so switching to Builder and back can still auto-sync if no edits).
-            _suppressCustomDirty = true;
-            try { CustomTextBox.Text = initial ?? string.Empty; }
-            finally { _suppressCustomDirty = false; }
-            ShowCustomTab(force: !string.IsNullOrWhiteSpace(initial));
-            PredicateTabButton.IsEnabled = string.IsNullOrWhiteSpace(initial);
-        }
+        ShowSelectedTab();
 
         RenderBuilder();
         PrimaryButtonClick += OnPrimary;
@@ -49,67 +38,54 @@ public sealed partial class PredicateEditorDialog : ContentDialog
 
     private void OnPrimary(ContentDialog sender, ContentDialogButtonClickEventArgs args)
     {
-        if (CustomTab.Visibility == Visibility.Visible)
+        if (_draft.Problem is { } problem)
         {
-            Predicate = CustomTextBox.Text?.Trim() ?? string.Empty;
+            ShowProblem(problem);
+            args.Cancel = true;
+            return;
         }
-        else
-        {
-            Predicate = PredicateSerializer.ToPredicateString(_builder);
-        }
+        Predicate = _draft.Result();
     }
 
-    private void OnPredicateTabClicked(object sender, RoutedEventArgs e) => ShowPredicateTab();
-    private void OnCustomTabClicked(object sender, RoutedEventArgs e) => ShowCustomTab();
-
-    private void ShowPredicateTab()
+    private void OnPredicateTabClicked(object sender, RoutedEventArgs e)
     {
-        PredicateTabButton.IsChecked = true;
-        CustomTabButton.IsChecked = false;
-        PredicateTab.Visibility = Visibility.Visible;
-        CustomTab.Visibility = Visibility.Collapsed;
-
-        // Sync from Custom → Predicate if the text actually parses; otherwise keep
-        // the builder as-is so the user doesn't lose work.
-        if (PredicateParser.TryParse(CustomTextBox.Text ?? string.Empty, out var parsed))
-        {
-            _builder = parsed;
-            RenderBuilder();
-        }
+        _draft.ShowRows();
+        ShowSelectedTab();
+        RenderBuilder();
     }
 
-    private void ShowCustomTab(bool force = false)
+    private void OnCustomTabClicked(object sender, RoutedEventArgs e)
     {
-        // Clicking Custom while already there must not rewrite the text from the rows.
-        var fromRows = PredicateTab.Visibility == Visibility.Visible;
-        PredicateTabButton.IsChecked = false;
-        CustomTabButton.IsChecked = true;
-        PredicateTab.Visibility = Visibility.Collapsed;
-        CustomTab.Visibility = Visibility.Visible;
-
-        // Sync Predicate → Custom only when the user hasn't manually edited the
-        // custom text. `force` is used during ctor to seat an unparseable initial
-        // value verbatim without it being treated as a dirty edit.
-        if (!force && fromRows && !_customDirty)
+        if (_draft.ShowText())
         {
-            _suppressCustomDirty = true;
-            try
-            {
-                CustomTextBox.Text = PredicateSerializer.ToPredicateString(_builder);
-            }
-            finally
-            {
-                _suppressCustomDirty = false;
-            }
+            CustomTextBox.Text = _draft.Text;
         }
+        else if (_draft.Problem is { } problem)
+        {
+            ShowProblem(problem);
+        }
+        ShowSelectedTab();
+    }
+
+    private void ShowSelectedTab()
+    {
+        PredicateTabButton.IsChecked = !_draft.EditingText;
+        CustomTabButton.IsChecked = _draft.EditingText;
+        PredicateTab.Visibility = _draft.EditingText ? Visibility.Collapsed : Visibility.Visible;
+        CustomTab.Visibility = _draft.EditingText ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ShowProblem(string problem)
+    {
+        ProblemBar.Message = problem;
+        ProblemBar.IsOpen = true;
     }
 
     private void OnCustomTextChanged(object sender, TextChangedEventArgs e)
     {
         // Rows that cannot hold the text would replace it, so the rows stay out of reach.
         PredicateTabButton.IsEnabled = PredicateParser.TryParse(CustomTextBox.Text ?? string.Empty, out _);
-        if (_suppressCustomDirty) return;
-        _customDirty = true;
+        _draft.TypeText(CustomTextBox.Text ?? string.Empty);
     }
 
     private void OnCompoundChanged(object sender, SelectionChangedEventArgs e)
@@ -118,7 +94,7 @@ public sealed partial class PredicateEditorDialog : ContentDialog
         if (CompoundPicker.SelectedItem is ComboBoxItem item && item.Tag is string tag &&
             Enum.TryParse<CompoundType>(tag, out var c))
         {
-            _builder.Compound = c;
+            Builder.Compound = c;
         }
     }
 
@@ -127,7 +103,7 @@ public sealed partial class PredicateEditorDialog : ContentDialog
         _suppressEvents = true;
         try
         {
-            CompoundPicker.SelectedIndex = _builder.Compound switch
+            CompoundPicker.SelectedIndex = Builder.Compound switch
             {
                 CompoundType.Any => 1,
                 CompoundType.None => 2,
@@ -139,19 +115,9 @@ public sealed partial class PredicateEditorDialog : ContentDialog
             _suppressEvents = false;
         }
 
-        // Ensure at least one empty row so the user has something to fill in.
-        if (_builder.Rows.Count == 0)
-        {
-            _builder.Rows.Add(new PredicateRow
-            {
-                Keypath = PredicateKeypaths.All[0].Key,
-                OperatorToken = "==",
-                Value = string.Empty,
-            });
-        }
-
+        ProblemBar.IsOpen = false;
         RowsHost.Children.Clear();
-        foreach (var row in _builder.Rows)
+        foreach (var row in Builder.Rows)
         {
             RowsHost.Children.Add(BuildRowControl(row));
         }
@@ -196,8 +162,8 @@ public sealed partial class PredicateEditorDialog : ContentDialog
         Grid.SetColumn(removeButton, 3);
         removeButton.Click += (_, _) =>
         {
-            if (_builder.Rows.Count <= 1) return;
-            _builder.Rows.Remove(row);
+            if (Builder.Rows.Count <= 1) return;
+            Builder.Rows.Remove(row);
             RenderBuilder();
         };
 
@@ -209,8 +175,8 @@ public sealed partial class PredicateEditorDialog : ContentDialog
         Grid.SetColumn(addButton, 4);
         addButton.Click += (_, _) =>
         {
-            var idx = _builder.Rows.IndexOf(row);
-            _builder.Rows.Insert(idx + 1, new PredicateRow
+            var idx = Builder.Rows.IndexOf(row);
+            Builder.Rows.Insert(idx + 1, new PredicateRow
             {
                 Keypath = PredicateKeypaths.All[0].Key,
                 OperatorToken = "==",
@@ -233,7 +199,11 @@ public sealed partial class PredicateEditorDialog : ContentDialog
             if (operatorBox.SelectedItem is PredicateOperator op) row.OperatorToken = op.Token;
         };
 
-        valueBox.TextChanged += (_, _) => row.Value = valueBox.Text;
+        valueBox.TextChanged += (_, _) =>
+        {
+            row.Value = valueBox.Text;
+            ProblemBar.IsOpen = false;
+        };
 
         // Initial operator list for the row's current keypath.
         var currentKp = PredicateKeypaths.Find(row.Keypath) ?? PredicateKeypaths.All[0];
